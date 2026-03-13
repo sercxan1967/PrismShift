@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Prism Shift</title>
+<style>
+  :root{
+    --bg1:#08142c;--bg2:#0d2249;--card:rgba(15,31,62,.88);--line:rgba(255,255,255,.09);
+    --text:#f4f7ff;--muted:#a8b7db;--accent:#43dfff;--accent2:#617cff;--danger:#ff6b88;--gold:#ffd84d;
+    --good:#5be38e;--cell:min(9.2vw,42px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(circle at 20% 10%,#153c6d 0,#08142c 40%), radial-gradient(circle at 85% 12%,#2d1b62 0,#08142c 35%), #08142c;color:var(--text)}
+  body{display:flex;justify-content:center}
+  .app{width:min(100vw,560px);height:100vh;position:relative;overflow:hidden;background:transparent}
+  .stars{position:absolute;inset:0;pointer-events:none;opacity:.5}
+  .star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.8;animation:twinkle 2.8s ease-in-out infinite}
+  @keyframes twinkle{50%{opacity:.15;transform:scale(.8)}}
+  .screen{display:none;height:100%;padding:22px 18px 110px;overflow:auto;position:relative;z-index:2}
+  .screen.active{display:block}
+  h1,h2,h3,p{margin:0}
+  .topbar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .brand{font-size:28px;font-weight:900;letter-spacing:.2px}
+  .row{display:flex;gap:10px;align-items:center}
+  .pill{min-width:88px;padding:12px 16px;border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:24px;font-weight:800;text-align:center;box-shadow:0 8px 26px rgba(0,0,0,.15)}
+  .muted{color:var(--muted)}
+  .hero{font-size:54px;line-height:.95;font-weight:950;margin:22px 0 14px}
+  .hero.campaign{font-size:42px}
+  .sub{font-size:18px;line-height:1.5;color:var(--muted);margin-bottom:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:18px;box-shadow:0 18px 45px rgba(0,0,0,.24)}
+  .section-title{font-size:19px;font-weight:850;margin-bottom:12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .stat{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:22px;padding:16px;min-height:100px}
+  .stat .label{color:var(--muted);font-size:15px}
+  .stat .value{font-size:40px;font-weight:900;margin-top:4px}
+  .btns{display:flex;gap:12px;flex-wrap:wrap}
+  button{border:none;border-radius:20px;padding:16px 20px;font-size:18px;font-weight:900;color:#08142c;background:linear-gradient(135deg,var(--accent),#6ff0ff);box-shadow:0 16px 30px rgba(67,223,255,.22);cursor:pointer}
+  button.secondary{background:linear-gradient(135deg,#324889,#4b67c8);color:#fff;box-shadow:none}
+  button.dark{background:rgba(5,13,26,.72);color:#e8eeff;border:1px solid var(--line);box-shadow:none}
+  button.small{padding:12px 14px;font-size:16px;border-radius:16px}
+  button.ghost{background:transparent;color:#eaf1ff;border:1px solid var(--line);box-shadow:none}
+  button:active{transform:scale(.98)}
+  input{width:100%;padding:16px 18px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;font-size:17px;outline:none}
+  .auth-wrap{display:flex;flex-direction:column;justify-content:center;gap:18px;min-height:calc(100% - 80px)}
+  .chapters{display:grid;grid-template-columns:1fr;gap:14px}
+  .chapter{padding:16px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+  .chapter-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .levels-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .level-btn{padding:14px 0;border-radius:16px;background:rgba(255,255,255,.06);color:#fff;border:1px solid var(--line);font-size:16px;font-weight:900}
+  .level-btn.locked{opacity:.45;background:rgba(0,0,0,.26)}
+  .level-btn.done{background:linear-gradient(135deg,#194f7c,#2967c3)}
+  .board-wrap{display:flex;justify-content:center;align-items:center;margin:10px 0 12px}
+  .board{display:grid;gap:4px;background:rgba(0,0,0,.22);padding:10px;border-radius:24px;border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.28);touch-action:none;user-select:none}
+  .cell{width:var(--cell);height:var(--cell);border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.05);position:relative}
+  .cell.wall{background:linear-gradient(180deg,#2b3658,#172038)}
+  .cell.goalA::after,.cell.goalB::after{content:"";position:absolute;inset:9px;border-radius:10px;border:2px dashed rgba(255,255,255,.9)}
+  .cell.goalA::after{border-color:#43dfff}
+  .cell.goalB::after{border-color:#ff77c2}
+  .token{position:absolute;inset:6px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#08142c}
+  .player{background:linear-gradient(135deg,#43dfff,#c9f8ff)}
+  .mirror{background:linear-gradient(135deg,#ff77c2,#ffd3e9)}
+  .video-card{overflow:hidden}
+  .how-video{width:100%;border-radius:22px;border:1px solid var(--line);display:block;background:#09172f}
+  .hint{font-size:13px;line-height:1.45;color:var(--muted);margin-top:10px}
+  .bottom-nav{position:absolute;left:14px;right:14px;bottom:14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;padding:10px;background:rgba(4,12,24,.7);border:1px solid var(--line);backdrop-filter:blur(14px);border-radius:26px;z-index:3}
+  .nav-btn{padding:18px 8px;border-radius:20px;background:rgba(255,255,255,.03);color:#f0f4ff}
+  .nav-btn.active{background:linear-gradient(135deg,var(--accent),#6ff0ff);color:#08142c}
+  .overlay{position:absolute;inset:0;background:rgba(5,10,22,.68);display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+  .overlay.show{display:flex}
+  .modal{width:100%;max-width:420px}
+  .banner{padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--line);margin-bottom:12px}
+  .how{font-size:14px;line-height:1.45;color:var(--muted)}
+  .progress{height:12px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:8px 0 6px}
+  .progress > div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0}
+  .small-line{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stars" id="stars"></div>
+
+  <section class="screen" id="authScreen">
+    <div class="auth-wrap">
+      <div>
+        <div class="brand">Prism Shift v20</div>
+        <div class="hero">Hazır,<br>çalışan oyun</div>
+        <div class="sub">200 bölümlük kampanya, otomatik bölüm geçişi, hamle limiti ve kayıtlı ilerleme. Giriş yap ya da misafir olarak başla.</div>
+      </div>
+      <div class="card">
+        <div class="section-title">Profil Oluştur</div>
+        <input id="nameInput" placeholder="Oyuncu adı" maxlength="18" />
+        <div style="height:14px"></div>
+        <div class="btns">
+          <button id="registerBtn">Kayıt Ol</button>
+          <button id="guestBtn" class="secondary">Misafir Girişi</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="homeScreen">
+    <div class="topbar">
+      <div class="brand">Prism Shift</div>
+      <div class="row">
+        <div class="pill" id="topLevel">1 / 200</div>
+        <div class="pill">⭐ <span id="topStars">0</span></div>
+        <div class="pill">❤ <span id="topLives">5</span></div>
+      </div>
+    </div>
+    <div class="hero campaign">Campaign</div>
+    <div class="sub">Bölümler ilerledikçe oyun zorlaşır. Her level için uygun hamle hakkı verilir. Bölüm bitince sıradaki bölüm otomatik açılır.</div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <div class="section-title" style="margin:0">İlerleme</div>
+        <div class="pill" id="chapterPill">Paket 1</div>
+      </div>
+      <div class="progress"><div id="progressFill"></div></div>
+      <div class="small-line"><span id="progressText">1 / 200 bölüm açık</span></div>
+      <div style="height:14px"></div>
+      <div class="grid2">
+        <div class="stat"><div class="label">Açık Bölüm</div><div class="value" id="openStat">1</div></div>
+        <div class="stat"><div class="label">Toplam Yıldız</div><div class="value" id="starsStat">0</div></div>
+        <div class="stat"><div class="label">Can</div><div class="value" id="livesStat">5</div></div>
+        <div class="stat"><div class="label">Oyuncu</div><div class="value" id="playerStat" style="font-size:22px;margin-top:18px">Misafir</div></div>
+      </div>
+      <div style="height:16px"></div>
+      <div class="btns">
+        <button id="continueBtn">Devam Et</button>
+        <button id="pickBtn" class="secondary">Bölüm Seç</button>
+      </div>
+    </div>
+    <div style="height:14px"></div>
+    <div class="card banner video-card">
+      <div class="section-title">Nasıl Oynanır?</div>
+      <video class="how-video" src="howto.mp4" autoplay muted loop playsinline controls></video>
+      <div class="hint">Kısa demo: Parmağınla tahtada kaydır. Mavi ve pembe parçaları kendi hedeflerine ulaştır.</div>
+    </div>
+  </section>
+
+  <section class="screen" id="levelsScreen">
+    <div class="topbar">
+      <div class="brand">Bölümler</div>
+      <button class="ghost small" id="levelsBackBtn">Ana Sayfa</button>
+    </div>
+    <div class="chapters" id="chapters"></div>
+  </section>
+
+  <section class="screen" id="gameScreen">
+    <div class="topbar">
+      <div>
+        <div class="brand" style="font-size:26px" id="gameTitle">Bölüm 1</div>
+        <div class="muted" id="gameSubtitle">Hamle hakkı: 0</div>
+      </div>
+      <div class="row">
+        <div class="pill">Kalan <span id="movesLeft">0</span></div>
+        <div class="pill">⭐ <span id="starPreview">0</span></div>
+      </div>
+    </div>
+    <div class="banner">
+      <div class="small-line">Tahtada kaydırarak oyna. Ekrandaki yön tuşları kaldırıldı.</div>
+    </div>
+    <div class="board-wrap"><div class="board" id="board"></div></div>
+    <div style="height:10px"></div>
+    <div class="btns" style="justify-content:center">
+      <button class="dark" id="restartBtn">Tekrar</button>
+      <button class="dark" id="homeBtn">Ana Sayfa</button>
+      <button class="secondary" id="levelsBtn2">Bölümler</button>
+    </div>
+  </section>
+
+  <div class="overlay" id="overlay">
+    <div class="card modal">
+      <div class="section-title" id="modalTitle">Bölüm Tamamlandı</div>
+      <div class="sub" style="font-size:17px;margin-bottom:12px" id="modalText">Sıradaki bölüm hazırlanıyor...</div>
+      <div class="btns">
+        <button id="modalPrimary">Sonraki Bölüm</button>
+        <button class="secondary" id="modalSecondary">Ana Sayfa</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-btn active" data-nav="home">Ana Sayfa</button>
+    <button class="nav-btn" data-nav="game">Oyna</button>
+    <button class="nav-btn" data-nav="levels">Bölümler</button>
+  </nav>
+</div>
+<script>
+(() => {
+  const TOTAL = 200, CHAPTER_SIZE = 20;
+  const chapterNames = ["Işık Başlangıcı","Neon Koridorlar","Prizma Dönüşü","Çift Senkron","Ayna Labirenti","Kilitli Oda","Dar Geçitler","Usta Çözüm","Kampanya Zirvesi","Efsane Final"];
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const state = {
+    unlocked: 1,
+    current: 1,
+    stars: {},
+    lives: 5,
+    profile: null,
+    screen: 'auth',
+    game: null,
+    modalAction: 'next'
+  };
+
+  function starField(){
+    const root = $('#stars');
+    for(let i=0;i<24;i++){
+      const d=document.createElement('div'); d.className='star';
+      d.style.left=(Math.random()*100)+'%'; d.style.top=(Math.random()*100)+'%';
+      d.style.animationDelay=(Math.random()*2.4)+'s'; root.appendChild(d);
+    }
+  }
+
+  function save(){
+    localStorage.setItem('prismshift_v20', JSON.stringify({
+      unlocked: state.unlocked, current: state.current, stars: state.stars, lives: state.lives, profile: state.profile
+    }));
+  }
+  function load(){
+    try{ const raw=JSON.parse(localStorage.getItem('prismshift_v20')||'null'); if(raw){
+      state.unlocked=Math.max(1,Math.min(TOTAL,raw.unlocked||1));
+      state.current=Math.max(1,Math.min(TOTAL,raw.current||1));
+      state.stars=raw.stars||{}; state.lives=Math.max(1,raw.lives||5); state.profile=raw.profile||null;
+    }}catch(e){}
+  }
+  function chapterOf(level){ return Math.floor((level-1)/CHAPTER_SIZE)+1; }
+  function chapterName(level){ return chapterNames[chapterOf(level)-1] || ('Paket '+chapterOf(level)); }
+  function difficulty(level){ return Math.min(20, Math.floor((level-1)/10)+1); }
+  function rand(seed){ let t=seed>>>0; return ()=>((t = (t * 1664525 + 1013904223) >>> 0) / 4294967296); }
+  function solveLevel(level){
+    const dirs=[['up',0,-1],['down',0,1],['left',-1,0],['right',1,0]];
+    const wallSet = new Set(level.walls.map(key));
+    const start = `${level.playerStart.x},${level.playerStart.y}|${level.mirrorStart.x},${level.mirrorStart.y}`;
+    const goal = `${level.goalA.x},${level.goalA.y}|${level.goalB.x},${level.goalB.y}`;
+    const q=[start], prev=new Map([[start,null]]), moveMap=new Map();
+    while(q.length){
+      const cur=q.shift();
+      if(cur===goal) break;
+      const [a,b]=cur.split('|');
+      const [px,py]=a.split(',').map(Number), [mx,my]=b.split(',').map(Number);
+      for(const [name,dx,dy] of dirs){
+        const np={x:px+dx,y:py+dy}, nm={x:mx-dx,y:my-dy};
+        if(wallSet.has(key(np)) || wallSet.has(key(nm))) continue;
+        const nxt=`${np.x},${np.y}|${nm.x},${nm.y}`;
+        if(prev.has(nxt)) continue;
+        prev.set(nxt, cur); moveMap.set(nxt, name); q.push(nxt);
+      }
+    }
+    if(!prev.has(goal)) return null;
+    const path=[]; let cur=goal;
+    while(prev.get(cur)!==null){ path.push(moveMap.get(cur)); cur=prev.get(cur); }
+    path.reverse();
+    return path;
+  }
+  function generateCandidate(index, salt){
+    const diff = difficulty(index);
+    const size = diff <= 4 ? 6 : diff <= 8 ? 7 : diff <= 12 ? 8 : diff <= 16 ? 9 : 10;
+    const w = size, h = size;
+    const r = rand(index * 9719 + 1337 + salt*7919);
+    const player={x:1,y:1};
+    const mirror={x:w-2,y:h-2};
+    const goalA={x:w-2,y:1};
+    const goalB={x:1,y:h-2};
+    const walls=[];
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++) if(x===0||y===0||x===w-1||y===h-1) walls.push({x,y});
+    let interior = Math.min(Math.max(2, diff + Math.floor(index/25)), Math.floor((w*h)/7));
+    const blockedSeeds = new Set([key(player),key(mirror),key(goalA),key(goalB)]);
+    [[1,2],[2,1],[w-2,h-3],[w-3,h-2],[w-2,2],[2,h-2],[w-3,1],[1,h-3]].forEach(([x,y])=>blockedSeeds.add(`${x},${y}`));
+    while(interior>0){
+      const x=1+Math.floor(r()*(w-2)), y=1+Math.floor(r()*(h-2));
+      const k=`${x},${y}`;
+      if(blockedSeeds.has(k)) continue;
+      walls.push({x,y}); blockedSeeds.add(k); interior--;
+    }
+    return {index,w,h,walls,playerStart:player,mirrorStart:mirror,goalA,goalB,diff,chapter:chapterOf(index)};
+  }
+  function generateLevel(index){
+    for(let salt=0; salt<120; salt++){
+      const cand = generateCandidate(index, salt);
+      const solution = solveLevel(cand);
+      if(!solution) continue;
+      const moveLimit = Math.max(solution.length + 4 + Math.floor(cand.diff/2), solution.length + 2);
+      return {...cand, solutionLength: solution.length, moveLimit, par: solution.length};
+    }
+    const fallback = generateCandidate(index, 999 + index);
+    fallback.walls = fallback.walls.filter(w => w.x===0||w.y===0||w.x===fallback.w-1||w.y===fallback.h-1);
+    const solution = solveLevel(fallback) || [];
+    fallback.solutionLength = solution.length;
+    fallback.moveLimit = solution.length + 6;
+    fallback.par = solution.length;
+    return fallback;
+  }
+  function key(p){ return p.x+','+p.y; }
+  function clone(p){ return {x:p.x,y:p.y}; }
+  function startLevel(index){
+    const level = generateLevel(index);
+    state.game = { level, player: clone(level.playerStart), mirror: clone(level.mirrorStart), used: 0, busy:false };
+    state.current = index; save(); renderGame(); show('game');
+  }
+  function blocked(level,p){ return level.walls.some(w=>w.x===p.x&&w.y===p.y); }
+  function move(dir){
+    const g=state.game; if(!g||g.busy) return;
+    const map={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+    const [dx,dy]=map[dir];
+    const np={x:g.player.x+dx,y:g.player.y+dy};
+    const nm={x:g.mirror.x-dx,y:g.mirror.y-dy};
+    if(blocked(g.level,np) || blocked(g.level,nm)) return;
+    g.player=np; g.mirror=nm; g.used++; renderGame();
+    if(solved()) return winLevel();
+    if(g.used >= g.level.moveLimit) return loseLevel();
+  }
+  function solved(){ const g=state.game,l=g.level; return key(g.player)===key(l.goalA) && key(g.mirror)===key(l.goalB); }
+  function starsFor(){ const g=state.game; const remain=g.level.moveLimit-g.used; return remain >= 3 ? 3 : remain >=1 ? 2 : 1; }
+  function winLevel(){
+    const lvl=state.game.level.index, wonStars=starsFor();
+    state.stars[lvl]=Math.max(state.stars[lvl]||0, wonStars);
+    state.unlocked = Math.min(TOTAL, Math.max(state.unlocked, lvl+1));
+    state.current = Math.min(TOTAL, lvl+1);
+    save(); renderHome(); renderLevels();
+    openModal('Bölüm Tamamlandı', `⭐ ${wonStars} yıldız kazandın. 2 saniye sonra sıradaki bölüm açılıyor.`, 'next');
+    if(lvl < TOTAL){ setTimeout(()=>{ closeModal(); startLevel(lvl+1); }, 2000); }
+    else { setTimeout(()=>{ closeModal(); show('home'); }, 2000); }
+  }
+  function loseLevel(){
+    state.lives = Math.max(1, state.lives - 1); save(); renderHome();
+    openModal('Hamle Hakkı Bitti', 'Aynı bölümü tekrar deneyebilir veya ana sayfaya dönebilirsin.', 'retry');
+  }
+  function openModal(title,text,mode){
+    state.modalAction=mode; $('#modalTitle').textContent=title; $('#modalText').textContent=text;
+    $('#modalPrimary').textContent = mode==='next' ? 'Sonraki Bölüm' : 'Tekrar Oyna';
+    $('#overlay').classList.add('show');
+  }
+  function closeModal(){ $('#overlay').classList.remove('show'); }
+
+  function renderHome(){
+    const totalStars = Object.values(state.stars).reduce((a,b)=>a+Number(b||0),0);
+    $('#topLevel').textContent = `${state.current} / ${TOTAL}`;
+    $('#topStars').textContent = totalStars;
+    $('#topLives').textContent = state.lives;
+    $('#chapterPill').textContent = chapterName(state.current);
+    $('#progressFill').style.width = ((state.unlocked/TOTAL)*100).toFixed(1)+'%';
+    $('#progressText').textContent = `${state.unlocked} / ${TOTAL} bölüm açık`;
+    $('#openStat').textContent = state.unlocked; $('#starsStat').textContent = totalStars; $('#livesStat').textContent = state.lives;
+    $('#playerStat').textContent = state.profile ? state.profile.name : 'Misafir';
+  }
+  function renderLevels(){
+    const root = $('#chapters'); root.innerHTML='';
+    for(let c=1;c<=Math.ceil(TOTAL/CHAPTER_SIZE);c++){
+      const first=(c-1)*CHAPTER_SIZE+1, last=Math.min(TOTAL,c*CHAPTER_SIZE);
+      const wrap=document.createElement('div'); wrap.className='card chapter';
+      wrap.innerHTML=`<div class="chapter-head"><div><div class="section-title" style="margin:0">${chapterNames[c-1]||('Paket '+c)}</div><div class="small-line">${first}-${last} arası</div></div><div class="pill">Paket ${c}</div></div>`;
+      const grid=document.createElement('div'); grid.className='levels-grid';
+      for(let i=first;i<=last;i++){
+        const btn=document.createElement('button');
+        const unlocked=i<=state.unlocked; const done=!!state.stars[i];
+        btn.className='level-btn'+(unlocked?'':' locked')+(done?' done':'');
+        btn.textContent=i; btn.disabled=!unlocked;
+        btn.addEventListener('click',()=>startLevel(i));
+        grid.appendChild(btn);
+      }
+      wrap.appendChild(grid); root.appendChild(wrap);
+    }
+  }
+  function renderGame(){
+    const g=state.game; if(!g) return; const l=g.level;
+    $('#gameTitle').textContent = `Bölüm ${l.index}`;
+    $('#gameSubtitle').textContent = `${chapterName(l.index)} • Hamle limiti: ${l.moveLimit}`;
+    $('#movesLeft').textContent = Math.max(0,l.moveLimit - g.used);
+    $('#starPreview').textContent = state.stars[l.index] || 0;
+    const b=$('#board');
+    b.style.gridTemplateColumns=`repeat(${l.w}, var(--cell))`;
+    b.innerHTML='';
+    for(let y=0;y<l.h;y++){
+      for(let x=0;x<l.w;x++){
+        const d=document.createElement('div'); d.className='cell';
+        if(l.walls.some(w=>w.x===x&&w.y===y)) d.classList.add('wall');
+        if(l.goalA.x===x&&l.goalA.y===y) d.classList.add('goalA');
+        if(l.goalB.x===x&&l.goalB.y===y) d.classList.add('goalB');
+        if(g.player.x===x&&g.player.y===y){ const t=document.createElement('div'); t.className='token player'; t.textContent='P'; d.appendChild(t); }
+        if(g.mirror.x===x&&g.mirror.y===y){ const t=document.createElement('div'); t.className='token mirror'; t.textContent='M'; d.appendChild(t); }
+        b.appendChild(d);
+      }
+    }
+  }
+  function show(screen){
+    state.screen=screen;
+    $('#bottomNav').style.display = screen==='auth' ? 'none' : 'grid';
+    ['auth','home','levels','game'].forEach(k => $('#'+k+'Screen').classList.toggle('active', k===screen));
+    $$('.nav-btn').forEach(btn=>btn.classList.toggle('active', btn.dataset.nav===screen));
+    if(screen==='home') renderHome();
+    if(screen==='levels') renderLevels();
+    if(screen==='game') renderGame();
+  }
+  function bind(){
+    $('#registerBtn').addEventListener('click',()=>{
+      const name=$('#nameInput').value.trim(); if(!name){ alert('Bir oyuncu adı yaz.'); return; }
+      state.profile={name,guest:false}; save(); renderHome(); show('home');
+    });
+    $('#guestBtn').addEventListener('click',()=>{ state.profile={name:'Misafir',guest:true}; save(); renderHome(); show('home'); });
+    $('#continueBtn').addEventListener('click',()=>startLevel(state.current));
+    $('#pickBtn').addEventListener('click',()=>show('levels'));
+    $('#levelsBackBtn').addEventListener('click',()=>show('home'));
+    $('#homeBtn').addEventListener('click',()=>show('home'));
+    $('#levelsBtn2').addEventListener('click',()=>show('levels'));
+    $('#restartBtn').addEventListener('click',()=>startLevel(state.current));
+    $$('.nav-btn').forEach(btn=>btn.addEventListener('click',()=>{
+      const nav=btn.dataset.nav;
+      if(nav==='game'){ if(state.game) show('game'); else startLevel(state.current); }
+      else show(nav);
+    }));
+    $('#modalPrimary').addEventListener('click',()=>{
+      closeModal();
+      if(state.modalAction==='next') startLevel(Math.min(TOTAL, state.current));
+      else startLevel(state.current);
+    });
+    $('#modalSecondary').addEventListener('click',()=>{ closeModal(); show('home'); });
+    let touchStart=null;
+    $('#board').addEventListener('touchstart',e=>{ const t=e.touches[0]; touchStart={x:t.clientX,y:t.clientY}; }, {passive:true});
+    $('#board').addEventListener('touchend',e=>{
+      if(!touchStart) return; const t=e.changedTouches[0]; const dx=t.clientX-touchStart.x, dy=t.clientY-touchStart.y;
+      if(Math.max(Math.abs(dx),Math.abs(dy))<18) return;
+      if(Math.abs(dx)>Math.abs(dy)) move(dx>0?'right':'left'); else move(dy>0?'down':'up');
+      touchStart=null;
+    });
+    window.addEventListener('keydown',e=>{
+      const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key]; if(m) move(m);
+    });
+  }
+
+  load(); starField(); bind();
+  if(state.profile) { renderHome(); renderLevels(); show('home'); }
+  else show('auth');
+})();
+</script>
+</body>
+</html>

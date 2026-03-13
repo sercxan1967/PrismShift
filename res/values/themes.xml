@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.PrismShift" parent="@android:style/Theme.Material.Light.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">#08142C</item>
+        <item name="android:statusBarColor">#08142C</item>
+        <item name="android:navigationBarColor">#08142C</item>
+    </style>
+</resources>
